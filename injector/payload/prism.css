@@ -582,13 +582,17 @@ html[data-prism]:not([data-prism-ambient='off'])[data-theme-background] [data-te
   ) !important;
 }
 
-/* First-launch pre-reload fallback only when xterm canvas is still opaque rgb(...) */
-html.dark[data-prism]:not([data-prism-ambient='off']):not([data-theme-background])
-  [data-terminal-tab-id] .xterm[style*='rgb(']:not([style*='rgba(']) .xterm-screen canvas {
+/* Universal Full-Screen TUI Transparency (Grok Build, Vim/Neovim, btop, lazygit, tmux):
+ * Full-screen TUIs paint opaque dark/light background cells (e.g. Grok's groknight #0b0c0f)
+ * that cover xterm's native alpha. Blending the terminal host directly against the full-window
+ * Prism aurora (single GPU max/min op, zero extra passes) melts solid black/white TUI panels
+ * seamlessly into the smoked-obsidian / crystal light field while keeping text & badges crisp. */
+html.dark[data-prism]:not([data-prism-ambient='off'])
+  [data-retained-pane-host]:has([data-terminal-tab-id]):not(:has([data-native-chat-root])):not(:has(webview)) {
   mix-blend-mode: lighten;
 }
-html.light[data-prism]:not([data-prism-ambient='off']):not([data-theme-background])
-  [data-terminal-tab-id] .xterm[style*='rgb(']:not([style*='rgba(']) .xterm-screen canvas {
+html.light[data-prism]:not([data-prism-ambient='off'])
+  [data-retained-pane-host]:has([data-terminal-tab-id]):not(:has([data-native-chat-root])):not(:has(webview)) {
   mix-blend-mode: darken;
 }
 

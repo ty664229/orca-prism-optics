@@ -1,6 +1,6 @@
 {
   "name": "prism-orca",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "private": true,
   "description": "Obsidian Prism's optical UI for Orca, injected over a local DevTools port. Unofficial port of Obsidian Prism by RMvdesi.",
   "type": "module",
