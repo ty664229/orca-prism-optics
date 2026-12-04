@@ -70,21 +70,33 @@ function createMotionEngine({ overlay, getSettings, on, cleanups }) {
   let lastTabId = null
   let tabAnim = null
 
+  function isVisibleNode(node) {
+    if (!node || !node.isConnected) return false
+    if (node.closest('[aria-hidden="true"], [inert]')) return false
+    if (node.checkVisibility && !node.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false
+    return true
+  }
+
   function syncTabBar(animate = true) {
-    if (!isMotionOn()) {
+    if (!isMotionOn() || document.querySelector('.settings-view-shell, [data-rail-page]')) {
       tabBar.style.opacity = '0'
       lastTabRect = null
       return
     }
-    const tab = document.querySelector('[data-testid="sortable-tab"][data-active="true"]')
-    if (!tab) {
+    let tab = null
+    let r = null
+    for (const candidate of document.querySelectorAll('[data-testid="sortable-tab"][data-active="true"]')) {
+      if (!isVisibleNode(candidate)) continue
+      const cr = candidate.getBoundingClientRect()
+      if (cr.width >= 12 && cr.height >= 10 && cr.bottom > 0 && cr.top < window.innerHeight) {
+        tab = candidate
+        r = cr
+        break
+      }
+    }
+    if (!tab || !r) {
       tabBar.style.opacity = '0'
       lastTabRect = null
-      return
-    }
-    const r = tab.getBoundingClientRect()
-    if (r.width < 12 || r.height < 10) {
-      tabBar.style.opacity = '0'
       return
     }
     const tabId = tab.getAttribute('data-tab-id') || tab.getAttribute('data-tab-title') || ''
@@ -156,7 +168,8 @@ function createMotionEngine({ overlay, getSettings, on, cleanups }) {
     '[role="option"][data-worktree-id]',
     '[data-orca-explorer-shell] [data-index] > div',
     '[data-orca-explorer-shell] [data-index] button',
-    '[data-right-sidebar-panel] [role="button"]'
+    '[data-right-sidebar-panel] [role="button"]',
+    '.settings-view-shell aside button:not([disabled]):not([aria-label*="Clear"]):not([aria-label*="清除"])'
   ].join(', ')
 
   let hoveredEl = null
@@ -256,7 +269,7 @@ function createMotionEngine({ overlay, getSettings, on, cleanups }) {
           hoveredEl = row
           moveHoverPill(row)
         }
-      } else if (hoveredEl && !e.target.closest('[data-sidebar-content-shell], [data-right-sidebar-panel]')) {
+      } else if (hoveredEl && !e.target.closest('[data-sidebar-content-shell], [data-right-sidebar-panel], .settings-view-shell aside')) {
         hideHoverPill()
       }
 
@@ -389,17 +402,34 @@ function createMotionEngine({ overlay, getSettings, on, cleanups }) {
     })
   }
 
+  const TAB_OR_PAGE_SEL = '[data-testid="sortable-tab"], .settings-view-shell, [data-rail-page]'
   const tabObserver = new MutationObserver((muts) => {
     for (const m of muts) {
-      if (m.type === 'attributes' && m.attributeName === 'data-active') {
-        queueTabSync(true)
-        return
+      if (m.type === 'attributes') {
+        if (m.attributeName === 'data-active') {
+          queueTabSync(true)
+          return
+        }
+        if (
+          (m.attributeName === 'aria-hidden' || m.attributeName === 'inert' || m.attributeName === 'class') &&
+          m.target instanceof Element &&
+          m.target.matches('[data-terminal-workbench-container]')
+        ) {
+          hideHoverPill()
+          queueTabSync(false)
+          return
+        }
       }
       if (m.type === 'childList') {
-        for (const n of m.addedNodes) {
-          if (n instanceof Element && (n.matches?.('[data-testid="sortable-tab"]') || n.querySelector?.('[data-testid="sortable-tab"]'))) {
-            queueTabSync(false)
-            return
+        for (const list of [m.addedNodes, m.removedNodes]) {
+          for (const n of list) {
+            if (n instanceof Element && (n.matches?.(TAB_OR_PAGE_SEL) || n.querySelector?.(TAB_OR_PAGE_SEL))) {
+              if (n.matches?.('.settings-view-shell, [data-rail-page]') || n.querySelector?.('.settings-view-shell, [data-rail-page]')) {
+                hideHoverPill()
+              }
+              queueTabSync(false)
+              return
+            }
           }
         }
       }
@@ -408,7 +438,7 @@ function createMotionEngine({ overlay, getSettings, on, cleanups }) {
   tabObserver.observe(document.body, {
     subtree: true,
     attributes: true,
-    attributeFilter: ['data-active'],
+    attributeFilter: ['data-active', 'aria-hidden', 'inert', 'class'],
     childList: true
   })
   cleanups.push(() => tabObserver.disconnect())

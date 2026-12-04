@@ -23,11 +23,17 @@ function createOpticsEngine({ root, overlay, getSettings, on, cleanups, onTyping
 
   const RIM_SEL = [
     '[data-retained-pane-host]',
+    '.settings-view-shell > div:last-child',
+    '[data-rail-page]',
+    '[data-settings-group-card]',
+    '.settings-view-shell aside button[aria-current="page"]',
+    '.settings-view-shell [role="radiogroup"]',
     '.native-chat-composer-card',
     '[data-testid="sortable-tab"]',
     '[role="option"][data-worktree-id]',
     '[data-contextual-tour-target="sidebar-navigation"] > button:first-child',
     '[data-slot="toggle-group"][data-variant="segmented"]',
+    '[data-slot="select-trigger"]',
     '[data-slot="card"]',
     '[data-slot="dialog-content"]',
     '[data-slot="popover-content"]',
@@ -63,13 +69,15 @@ function createOpticsEngine({ root, overlay, getSettings, on, cleanups, onTyping
     boxesAt = now
     const out = []
     for (const node of document.querySelectorAll(RIM_SEL)) {
+      if (node.closest('[aria-hidden="true"], [inert]')) continue
+      if (node.checkVisibility && !node.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue
       const r = node.getBoundingClientRect()
       if (r.width < 24 || r.height < 18) continue
       if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) continue
       const cs = getComputedStyle(node)
       if (cs.visibility === 'hidden' || Number(cs.opacity) < 0.05) continue
       const rad = Math.min(parseFloat(cs.borderTopLeftRadius) || 8, r.height * 0.5, r.width * 0.5)
-      const isHero = node.matches('[data-retained-pane-host], .native-chat-composer-card, #prism-panel, [data-slot="dialog-content"]')
+      const isHero = node.matches('[data-retained-pane-host], .settings-view-shell > div:last-child, [data-rail-page], .native-chat-composer-card, #prism-panel, [data-slot="dialog-content"]')
       out.push({ x: r.left, y: r.top, w: r.width, h: r.height, r: rad, hero: isHero })
     }
     cachedBoxes = out

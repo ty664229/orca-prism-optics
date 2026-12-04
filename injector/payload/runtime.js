@@ -498,7 +498,15 @@ function activeTerminal() {
   return best
 }
 
+let lastPageMode = ''
 function layout() {
+  const pageMode = document.querySelector('.settings-view-shell, [data-rail-page]') ? 'page' : 'workspace'
+  if (pageMode !== lastPageMode) {
+    lastPageMode = pageMode
+    motion.syncTabBar()
+    motion.hideHoverPill()
+    optics.invalidateBoxes()
+  }
   if (!settings.enabled) {
     mascots.style.opacity = '0'
     mascotPos.visible = false
