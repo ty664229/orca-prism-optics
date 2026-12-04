@@ -1,0 +1,46 @@
+Prism Optics for Orca
+Copyright (C) 2026 Prism Optics contributors
+
+This plugin is an unofficial derivative of Obsidian Prism and is licensed under the GNU General
+Public License v3.0 only (see LICENSE).
+
+--------------------------------------------------------------------------------
+Attribution (GPL-3.0 Section 7(b))
+--------------------------------------------------------------------------------
+
+  Project: Obsidian Prism
+  Author:  RMvdesi
+  Source:  https://github.com/RMvdesi/obsidian-prism
+
+The four palettes (Obsidian Dark, Warm Charcoal, Daylight Crystal, Warm Alabaster) take their
+surface, text, border, accent and link colors from Obsidian Prism's style.css.
+
+--------------------------------------------------------------------------------
+Modifications (GPL-3.0 Section 5(a))
+--------------------------------------------------------------------------------
+
+2026-12-04: Ported the palette values to Orca's plugin theme format (orca-plugin.json themes and
+terminalThemes). Translucent Prism borders are flattened to opaque colors; Obsidian Dark's
+neutral surfaces (#0B0B0E family) are tinted navy (#0E1324 family) and Warm Charcoal's (#141413
+family) lifted to #19150F, so the app chrome matches the wallpaper Orca shows behind terminals; Warm Alabaster's
+primary is darkened from #C25934 to #B8532F so white text keeps Orca's 4.5:1 minimum; the
+terminal ANSI palettes, code token colors, wallpapers, icon and cover are new work. No Obsidian
+Prism code is included.
+
+Prism Optics is not affiliated with or endorsed by Obsidian Prism, RMvdesi, Stably AI (Orca) or
+Google. "Obsidian Prism" is named only for attribution.
+
+2026-12-04: Added the injector (injector/, Prism-Orca.cmd, prism-orca.sh), which applies a Prism-
+style visual layer to Orca over a local DevTools port, the same delivery approach Obsidian Prism
+uses for Antigravity. Its CSS and JavaScript are new work written for Orca's interface; they
+reuse Obsidian Prism's palette values, spectrum colors and design ideas (smoked-glass surfaces,
+spectral rims, ambient light, pixel companions) but no Obsidian Prism source code.
+
+--------------------------------------------------------------------------------
+Third-party
+--------------------------------------------------------------------------------
+
+Google Sans Code (fonts/*.woff2), Copyright 2025 The Google Sans Code Project Authors,
+https://github.com/googlefonts/googlesans-code, SIL Open Font License 1.1
+(fonts/OFL-GoogleSansCode.txt). The files are the upstream v7.001 variable fonts converted from
+TTF to WOFF2 without other changes.

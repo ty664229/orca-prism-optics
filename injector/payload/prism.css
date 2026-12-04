@@ -1,0 +1,1429 @@
+/*
+ * Prism for Orca v3 — Floating Smoked-Obsidian Crystal Shell.
+ *
+ * Unofficial port of Obsidian Prism (https://github.com/RMvdesi/obsidian-prism, GPL-3.0, by
+ * RMvdesi) to Orca. Scoped under html[data-prism]; removing the attribute or <style> restores
+ * Orca's stock UI cleanly.
+ *
+ * Architectural design:
+ *   - ONE continuous borderless obsidian chassis (left sidebar + titlebar + tab strip + right
+ *     sidebar + status bar share one unbroken dark glass backdrop bathed in a full-width aurora).
+ *   - The center workspace (Terminal, Chat, Code Editor) floats inside the chassis as a sculpted
+ *     14px-rounded smoked-crystal glass viewport with top specular catch-light, subtle prismatic
+ *     lip refraction, and generous inner breathing room.
+ *   - Tabs become floating frosted crystal pills; harsh straight gridlines and opaque sidebar
+ *     zebra headers are dissolved.
+ *   - Zero CSS filter:blur() on animated layers, zero backdrop-filter on permanent full-height
+ *     panels (blur reserved for floating menus/popovers/dialogs/composer) for locked 60/120fps.
+ */
+
+/* ------------------------------------------------------------------------------------------- */
+/* 1. Palettes                                                                                 */
+/* ------------------------------------------------------------------------------------------- */
+
+html[data-prism-palette] {
+  --p-spectrum: #fbbc04, #ea4335 22%, #9b72cb 48%, #5cc6fc 74%, #3186ff;
+  --p-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --p-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --p-blur: 16px;
+  --p-ambient: 1;
+}
+
+/* Obsidian Dark — deep obsidian chassis + lifted smoked-crystal viewport */
+html.dark[data-prism-palette='obsidian'],
+html:not(.light)[data-prism-palette='obsidian'] {
+  --p-shell: #07080c;
+  --p-bg: #0b0c12;
+  --p-content: #0d0f16;
+  --p-sidebar: #07080c;
+  --p-card: #12151e;
+  --p-card-2: #181c28;
+  --p-raised: #202536;
+  --p-fg: #eef0f6;
+  --p-fg-2: #c2c6d4;
+  --p-muted: #7b8195;
+  --p-primary: #669df6;
+  --p-on-primary: #07080c;
+  --p-link: #8ab4f8;
+  --p-glow: #5cc6fc;
+  --p-glow-rgb: 92 198 252;
+  --p-iris-rgb: 155 114 203;
+  --p-cobalt-rgb: 49 134 255;
+  --p-coral-rgb: 234 67 53;
+  --p-amber-rgb: 251 188 4;
+  --p-edge: rgb(214 226 255 / 0.065);
+  --p-edge-2: rgb(214 226 255 / 0.115);
+  --p-edge-3: rgb(214 226 255 / 0.2);
+  --p-spec: rgb(255 255 255 / 0.095);
+  --p-sheen: linear-gradient(174deg, rgb(255 255 255 / 0.048), rgb(160 190 250 / 0.012) 32%, rgb(4 5 9 / 0.22));
+  --p-viewport-bg: rgb(13 15 22 / 0.84);
+  --p-glass: rgb(17 19 28 / 0.84);
+  --p-glass-strong: rgb(15 17 25 / 0.94);
+  --p-shadow: 0 18px 44px -14px rgb(0 0 0 / 0.68), 0 2px 10px -2px rgb(0 0 0 / 0.45);
+  --p-viewport-shadow: 0 20px 54px -16px rgb(0 0 0 / 0.78), 0 0 0 1px rgb(0 0 0 / 0.4), inset 0 1px 0 var(--p-spec);
+  --p-amb-strength: 1;
+  --p-git-added: #4cc39a;
+  --p-git-modified: #e2b354;
+  --p-git-deleted: #f28b82;
+  --p-send: #f4f5f8;
+  --p-send-fg: #0e0f14;
+}
+
+/* Warm Charcoal */
+html.dark[data-prism-palette='warm'] {
+  --p-shell: #0f0e0c;
+  --p-bg: #141311;
+  --p-content: #171613;
+  --p-sidebar: #0f0e0c;
+  --p-card: #1d1b18;
+  --p-card-2: #24211c;
+  --p-raised: #2d2923;
+  --p-fg: #f3efe8;
+  --p-fg-2: #cfc8bc;
+  --p-muted: #978f82;
+  --p-primary: #d97757;
+  --p-on-primary: #141311;
+  --p-link: #e59377;
+  --p-glow: #e59377;
+  --p-glow-rgb: 229 147 119;
+  --p-iris-rgb: 217 119 87;
+  --p-cobalt-rgb: 194 89 52;
+  --p-coral-rgb: 233 184 92;
+  --p-amber-rgb: 242 184 128;
+  --p-edge: rgb(245 238 225 / 0.065);
+  --p-edge-2: rgb(245 238 225 / 0.115);
+  --p-edge-3: rgb(245 238 225 / 0.2);
+  --p-spec: rgb(255 248 236 / 0.09);
+  --p-sheen: linear-gradient(174deg, rgb(255 244 230 / 0.045), rgb(229 147 119 / 0.012) 32%, rgb(12 10 8 / 0.22));
+  --p-viewport-bg: rgb(23 22 19 / 0.85);
+  --p-glass: rgb(27 25 22 / 0.85);
+  --p-glass-strong: rgb(24 22 19 / 0.94);
+  --p-shadow: 0 18px 44px -14px rgb(0 0 0 / 0.7), 0 2px 10px -2px rgb(0 0 0 / 0.45);
+  --p-viewport-shadow: 0 20px 54px -16px rgb(0 0 0 / 0.8), 0 0 0 1px rgb(0 0 0 / 0.42), inset 0 1px 0 var(--p-spec);
+  --p-amb-strength: 0.92;
+  --p-git-added: #a9c27f;
+  --p-git-modified: #e9b85c;
+  --p-git-deleted: #ec7f6f;
+  --p-send: #f7f4ee;
+  --p-send-fg: #1c1814;
+}
+
+/* Daylight Crystal */
+html.light[data-prism-palette='obsidian'] {
+  --p-shell: #e8eef7;
+  --p-bg: #f1f5fb;
+  --p-content: #f8fbff;
+  --p-sidebar: #e8eef7;
+  --p-card: #ffffff;
+  --p-card-2: #e7eef8;
+  --p-raised: #dce5f4;
+  --p-fg: #0f172a;
+  --p-fg-2: #334155;
+  --p-muted: #52627a;
+  --p-primary: #2563eb;
+  --p-on-primary: #ffffff;
+  --p-link: #1d4ed8;
+  --p-glow: #3186ff;
+  --p-glow-rgb: 49 134 255;
+  --p-iris-rgb: 147 118 235;
+  --p-cobalt-rgb: 96 165 250;
+  --p-coral-rgb: 94 211 243;
+  --p-amber-rgb: 110 220 190;
+  --p-edge: rgb(15 23 42 / 0.075);
+  --p-edge-2: rgb(15 23 42 / 0.12);
+  --p-edge-3: rgb(15 23 42 / 0.2);
+  --p-spec: rgb(255 255 255 / 0.94);
+  --p-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.86), rgb(255 255 255 / 0.26) 34%, transparent 64%);
+  --p-viewport-bg: rgb(249 251 255 / 0.84);
+  --p-glass: rgb(255 255 255 / 0.82);
+  --p-glass-strong: rgb(255 255 255 / 0.95);
+  --p-shadow: 0 2px 6px rgb(15 23 42 / 0.06), 0 14px 34px -10px rgb(30 41 59 / 0.14);
+  --p-viewport-shadow: 0 12px 36px -10px rgb(30 41 59 / 0.14), 0 1px 3px rgb(15 23 42 / 0.06), inset 0 1px 0 var(--p-spec);
+  --p-amb-strength: 0.95;
+  --p-git-added: #0f7b4f;
+  --p-git-modified: #9a5b00;
+  --p-git-deleted: #c5221f;
+  --p-send: #0f172a;
+  --p-send-fg: #ffffff;
+}
+
+/* Warm Alabaster */
+html.light[data-prism-palette='warm'] {
+  --p-shell: #ebe5da;
+  --p-bg: #f4f0e8;
+  --p-content: #faf8f4;
+  --p-sidebar: #ebe5da;
+  --p-card: #ffffff;
+  --p-card-2: #ede8dd;
+  --p-raised: #e3dcd0;
+  --p-fg: #1c1814;
+  --p-fg-2: #3f3830;
+  --p-muted: #5c5348;
+  --p-primary: #b8532f;
+  --p-on-primary: #ffffff;
+  --p-link: #b54d28;
+  --p-glow: #c25934;
+  --p-glow-rgb: 194 89 52;
+  --p-iris-rgb: 230 165 130;
+  --p-cobalt-rgb: 240 198 130;
+  --p-coral-rgb: 224 166 186;
+  --p-amber-rgb: 192 212 162;
+  --p-edge: rgb(42 32 20 / 0.075);
+  --p-edge-2: rgb(42 32 20 / 0.13);
+  --p-edge-3: rgb(42 32 20 / 0.21);
+  --p-spec: rgb(255 255 255 / 0.9);
+  --p-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.24) 34%, transparent 64%);
+  --p-viewport-bg: rgb(250 248 244 / 0.86);
+  --p-glass: rgb(253 251 247 / 0.84);
+  --p-glass-strong: rgb(253 251 247 / 0.95);
+  --p-shadow: 0 2px 6px rgb(42 32 20 / 0.06), 0 12px 30px -8px rgb(68 52 32 / 0.13);
+  --p-viewport-shadow: 0 12px 34px -10px rgb(68 52 32 / 0.14), 0 1px 3px rgb(42 32 20 / 0.06), inset 0 1px 0 var(--p-spec);
+  --p-amb-strength: 0.95;
+  --p-git-added: #4f7a28;
+  --p-git-modified: #8f5e00;
+  --p-git-deleted: #b3261e;
+  --p-send: #1c1814;
+  --p-send-fg: #ffffff;
+}
+
+/* Orca token overrides */
+html[data-prism] {
+  --background: var(--p-shell) !important;
+  --editor-surface: var(--p-content) !important;
+  --foreground: var(--p-fg) !important;
+  --card: var(--p-card) !important;
+  --card-foreground: var(--p-fg) !important;
+  --popover: var(--p-card) !important;
+  --popover-foreground: var(--p-fg) !important;
+  --floating-surface: var(--p-glass) !important;
+  --dialog-surface: var(--p-glass-strong) !important;
+  --floating-border: var(--p-edge-2) !important;
+  --floating-border-default: var(--p-edge-2) !important;
+  --menu-border-default: var(--p-edge-2) !important;
+  --menu-separator: var(--p-edge) !important;
+  --menu-separator-default: var(--p-edge) !important;
+  --primary: var(--p-primary) !important;
+  --primary-foreground: var(--p-on-primary) !important;
+  --secondary: var(--p-card-2) !important;
+  --secondary-foreground: var(--p-fg-2) !important;
+  --muted: var(--p-card-2) !important;
+  --muted-foreground: var(--p-muted) !important;
+  --accent: var(--p-raised) !important;
+  --accent-foreground: var(--p-fg) !important;
+  --border: var(--p-edge) !important;
+  --input: var(--p-edge-2) !important;
+  --ring: var(--p-primary) !important;
+  --worktree-sidebar: transparent !important;
+  --worktree-sidebar-foreground: var(--p-fg) !important;
+  --worktree-sidebar-accent: rgb(var(--p-glow-rgb) / 0.08) !important;
+  --worktree-sidebar-accent-foreground: var(--p-fg) !important;
+  --worktree-sidebar-border: transparent !important;
+  --worktree-sidebar-section-divider: var(--p-edge) !important;
+  --worktree-sidebar-ring: var(--p-primary) !important;
+  --sidebar: transparent !important;
+  --sidebar-foreground: var(--p-fg) !important;
+  --sidebar-primary: var(--p-primary) !important;
+  --sidebar-primary-foreground: var(--p-on-primary) !important;
+  --sidebar-accent: rgb(var(--p-glow-rgb) / 0.08) !important;
+  --sidebar-accent-foreground: var(--p-fg) !important;
+  --sidebar-border: transparent !important;
+  --sidebar-ring: var(--p-primary) !important;
+  --tab-bar: transparent !important;
+  --tab-active: transparent !important;
+  --tab-inactive: transparent !important;
+  --tab-active-foreground: var(--p-fg) !important;
+  --tab-active-indicator: var(--p-glow) !important;
+  --split-divider: var(--p-edge) !important;
+  --split-divider-hover: var(--p-glow) !important;
+  --text-link: var(--p-link) !important;
+  --callout-note: var(--p-link) !important;
+  --unread: var(--p-glow) !important;
+  --chart-1: #4285f4 !important;
+  --chart-2: #9b72cb !important;
+  --chart-3: #ea4335 !important;
+  --chart-4: #fbbc04 !important;
+  --chart-5: #34a853 !important;
+  --git-decoration-added: var(--p-git-added) !important;
+  --git-decoration-modified: var(--p-git-modified) !important;
+  --git-decoration-deleted: var(--p-git-deleted) !important;
+  --brand-mark: var(--p-fg) !important;
+  --brand-mark-foreground: var(--p-bg) !important;
+  --notice-surface: var(--p-glass-strong) !important;
+  --notice-shadow: var(--p-shadow), inset 0 1px 0 var(--p-spec) !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+html[data-prism] .native-chat-appearance {
+  --chat-source-background: var(--p-content) !important;
+  --chat-source-foreground: var(--p-fg) !important;
+  --chat-source-muted-foreground: var(--p-muted) !important;
+  --chat-canvas: transparent !important;
+  --chat-user-surface: color-mix(in srgb, var(--p-fg) 5.5%, var(--p-card)) !important;
+  --chat-code-surface: color-mix(in srgb, var(--p-card) 82%, transparent) !important;
+  --chat-composer-surface: var(--p-card) !important;
+  --chat-composer-border: var(--p-edge-2) !important;
+}
+
+/* ------------------------------------------------------------------------------------------- */
+/* 2. Full-Window Continuous Obsidian Stage & Balanced Prism Aurora                            */
+/* ------------------------------------------------------------------------------------------- */
+
+/* Suppress any conflicting Orca plugin wallpaper/video while Prism is active */
+html[data-prism] .theme-background-video {
+  display: none !important;
+}
+
+html[data-prism][data-theme-background] body {
+  background-image: none !important;
+}
+
+html[data-prism] {
+  background: var(--p-shell) !important;
+}
+
+html[data-prism] body,
+html[data-prism] #root {
+  background: transparent !important;
+}
+
+/* Continuous full-viewport light field: zero filter:blur(), balanced across left sidebar,
+ * center glass viewport, and right sidebar so the entire app lives in ONE shared atmosphere. */
+#prism-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: calc(var(--p-ambient) * var(--p-amb-strength, 1));
+  transition: opacity 0.45s ease;
+}
+
+html:not([data-prism]) #prism-ambient,
+html[data-prism-ambient='off'] #prism-ambient {
+  display: none;
+}
+
+#prism-ambient > i {
+  position: absolute;
+  display: block;
+  will-change: transform, opacity;
+  contain: strict;
+}
+
+/* Wide bottom horizon sweeping cleanly from 0% (left sidebar) to 100% (right sidebar) */
+#prism-ambient .p-horizon {
+  left: -18vw;
+  right: -18vw;
+  bottom: -24vh;
+  height: 52vh;
+  background: radial-gradient(
+    ellipse 86% 52% at 50% 66%,
+    rgb(var(--p-glow-rgb) / 0.24) 0%,
+    rgb(var(--p-cobalt-rgb) / 0.14) 38%,
+    rgb(var(--p-iris-rgb) / 0.07) 68%,
+    transparent 90%
+  );
+  animation: p-breathe 9s ease-in-out infinite;
+}
+
+/* Left corner cobalt-cyan drift (illuminates left sidebar & left viewport edge together) */
+#prism-ambient .p-a {
+  width: 62vw;
+  height: 62vh;
+  left: -20vw;
+  bottom: -22vh;
+  background: radial-gradient(
+    ellipse 58% 58% at 50% 50%,
+    rgb(var(--p-cobalt-rgb) / 0.24) 0%,
+    rgb(var(--p-cobalt-rgb) / 0.08) 46%,
+    transparent 76%
+  );
+  animation: p-drift-a 15s ease-in-out infinite;
+}
+
+/* Center iris drift */
+#prism-ambient .p-b {
+  width: 66vw;
+  height: 56vh;
+  left: 17vw;
+  bottom: -24vh;
+  background: radial-gradient(
+    ellipse 58% 55% at 50% 50%,
+    rgb(var(--p-iris-rgb) / 0.21) 0%,
+    rgb(var(--p-iris-rgb) / 0.07) 46%,
+    transparent 76%
+  );
+  animation: p-drift-b 18s ease-in-out infinite;
+}
+
+/* Right corner cyan-coral drift (illuminates right viewport edge & right sidebar together) */
+#prism-ambient .p-c {
+  width: 62vw;
+  height: 62vh;
+  right: -20vw;
+  bottom: -22vh;
+  background: radial-gradient(
+    ellipse 58% 58% at 50% 50%,
+    rgb(var(--p-glow-rgb) / 0.2) 0%,
+    rgb(var(--p-coral-rgb) / 0.07) 48%,
+    transparent 76%
+  );
+  animation: p-drift-c 16s ease-in-out infinite;
+}
+
+/* Full-width upper ambient canopy spanning titlebar + tabs + top of both sidebars */
+#prism-ambient .p-sheen {
+  left: -14vw;
+  right: -14vw;
+  top: -22vh;
+  height: 48vh;
+  background: radial-gradient(
+    ellipse 82% 58% at 50% 18%,
+    rgb(var(--p-glow-rgb) / 0.12) 0%,
+    rgb(var(--p-iris-rgb) / 0.05) 48%,
+    transparent 80%
+  );
+  animation: p-breathe 12s ease-in-out infinite reverse;
+}
+
+/* Soft center atmospheric depth */
+#prism-ambient .p-core {
+  width: 78vw;
+  height: 68vh;
+  left: 11vw;
+  top: 16vh;
+  background: radial-gradient(
+    ellipse 54% 54% at 50% 50%,
+    rgb(var(--p-glow-rgb) / 0.07) 0%,
+    rgb(var(--p-iris-rgb) / 0.025) 50%,
+    transparent 76%
+  );
+  animation: p-breathe 11s ease-in-out infinite;
+}
+
+/* Prismatic glint sweeping gently along the top window edge */
+#prism-ambient .p-sweep {
+  left: 0;
+  top: 0;
+  width: 42vw;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, rgb(var(--p-glow-rgb) / 0.5) 44%, rgb(255 255 255 / 0.72) 50%, rgb(var(--p-iris-rgb) / 0.4) 56%, transparent);
+  animation: p-top-sweep 11s var(--p-ease-out) infinite;
+}
+
+html.light[data-prism] #prism-ambient .p-sweep {
+  opacity: 0.45;
+}
+
+html[data-prism-active='true'] #prism-ambient .p-horizon {
+  animation-duration: 3s;
+}
+
+@keyframes p-breathe {
+  0%, 100% { opacity: 0.78; transform: translate3d(0, 0, 0) scale(1); }
+  50% { opacity: 1; transform: translate3d(0, -1vh, 0) scale(1.045); }
+}
+@keyframes p-drift-a {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(8vw, -2vh, 0) scale(1.07); }
+}
+@keyframes p-drift-b {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1.04); }
+  50% { transform: translate3d(-8vw, -2vh, 0) scale(0.95); }
+}
+@keyframes p-drift-c {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(0.97); }
+  50% { transform: translate3d(-8vw, -1.5vh, 0) scale(1.06); }
+}
+@keyframes p-top-sweep {
+  0% { transform: translate3d(-46vw, 0, 0); opacity: 0; }
+  12% { opacity: 0.92; }
+  55% { transform: translate3d(110vw, 0, 0); opacity: 0; }
+  100% { transform: translate3d(110vw, 0, 0); opacity: 0; }
+}
+
+/* ------------------------------------------------------------------------------------------- */
+/* 3. Borderless Unified Sidebars + Floating Smoked-Crystal Workspace Card                     */
+/* ------------------------------------------------------------------------------------------- */
+
+/* Left sidebar, right sidebar, titlebar, status bar: dissolve directly into the unified stage.
+ * ZERO vertical gridline walls, ZERO opaque black walls cutting off the ambient light! */
+html[data-prism] [data-sidebar-content-shell],
+html[data-prism] .titlebar-left,
+html[data-prism] .bg-sidebar,
+html[data-prism] .bg-worktree-sidebar,
+html[data-prism] [data-orca-status-bar] {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+/* Dissolve harsh grid borders between left/middle/right & right-sidebar header stack */
+html[data-prism] .workspace-sidebar-seam,
+html[data-prism] [data-sidebar-content-shell],
+html[data-prism] .bg-sidebar,
+html[data-prism] .bg-sidebar > div,
+html[data-prism] [data-orca-explorer-shell] > div,
+html[data-prism] [data-orca-status-bar] {
+  border-color: transparent !important;
+}
+
+html[data-prism] .workspace-sidebar-seam {
+  background: none !important;
+}
+
+/* Subtle breathing separator only inside sidebar sections */
+html[data-prism] [data-sidebar-bots-split] {
+  border-bottom-color: var(--p-edge) !important;
+}
+
+/* Left sidebar sticky project headers: NO opaque pitch-black zebra stripes! */
+html[data-prism] [data-worktree-sticky-header] {
+  background-color: transparent !important;
+}
+
+html[data-prism] [data-repo-header-actions] {
+  background-color: color-mix(in srgb, var(--p-shell) 86%, transparent) !important;
+}
+
+/* Right sidebar top activity icons: clean smoked-glass active pill */
+html[data-prism] .right-sidebar-activity-strip {
+  padding-top: 2px;
+  padding-bottom: 4px;
+}
+
+/* Floating Smoked-Crystal Workspace Viewport!
+ * [data-tab-group-body-id] is the CSS anchor for every [data-retained-pane-host] (Terminal,
+ * Chat, Code Editor). Insetting it by 6–8px turns the entire center workspace into a sculpted
+ * rounded glass sheet nestled smoothly inside the unified obsidian chassis. */
+html[data-prism] [data-tab-group-body-id] {
+  margin: 4px 8px 6px 6px !important;
+  border-radius: 14px !important;
+}
+
+html[data-prism] [data-retained-pane-host] {
+  border-radius: 14px !important;
+  border: 1px solid var(--p-edge-2) !important;
+  box-shadow: var(--p-viewport-shadow) !important;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 6%,
+      rgb(var(--p-amber-rgb) / 0.34) 22%,
+      rgb(var(--p-coral-rgb) / 0.32) 38%,
+      rgb(var(--p-iris-rgb) / 0.44) 54%,
+      rgb(var(--p-glow-rgb) / 0.52) 72%,
+      rgb(var(--p-cobalt-rgb) / 0.4) 86%,
+      transparent 94%
+    ) top center / 100% 1px no-repeat,
+    linear-gradient(172deg, rgb(255 255 255 / 0.036), rgb(160 190 250 / 0.01) 26%, transparent 54%) !important;
+  transition: border-color 0.25s ease, box-shadow 0.3s ease;
+}
+
+/* When an agent/CLI is actively streaming, softly illuminate the viewport crystal rim */
+html[data-prism][data-prism-active='true'] [data-retained-pane-host] {
+  border-color: rgb(var(--p-glow-rgb) / 0.26) !important;
+}
+
+/* Chat inside the floating crystal viewport: truly translucent smoked glass (18% veil) so the
+ * full-window obsidian base & aurora flow seamlessly from both sidebars straight through chat! */
+html[data-prism] [data-native-chat-root],
+html[data-prism] .native-chat-appearance .bg-chat-pane,
+html[data-prism] .native-chat-appearance .bg-chat-canvas {
+  background-color: transparent !important;
+}
+
+html[data-prism] [data-native-chat-root] {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--p-content) 26%, transparent),
+    color-mix(in srgb, var(--p-content) 14%, transparent)
+  ) !important;
+  border-radius: 13px;
+}
+
+/* Terminal inside the floating crystal viewport: matching 18% smoked-crystal glass so the aurora
+ * passes cleanly through the terminal instead of being cut off by a dark opaque rectangle. */
+html[data-prism] [data-terminal-tab-id] {
+  border-radius: 13px;
+}
+
+html[data-prism] [data-terminal-tab-id] .pane {
+  padding: 6px 8px 8px 10px !important;
+  box-sizing: border-box !important;
+}
+
+html[data-prism]:not([data-prism-ambient='off']) [data-terminal-tab-id] .xterm,
+html[data-prism]:not([data-prism-ambient='off']) [data-terminal-tab-id] .xterm-viewport,
+html[data-prism]:not([data-prism-ambient='off']) [data-terminal-tab-id] .xterm-scrollable-element {
+  background-color: transparent !important;
+}
+
+/* Cover the breathing margin + scrollbar gutter with the exact same 18% smoked-crystal veil */
+html[data-prism]:not([data-prism-ambient='off']):not([data-theme-background]) [data-terminal-tab-id] {
+  --p-term-edge: color-mix(in srgb, var(--p-content) 18%, transparent);
+  background-color: transparent !important;
+  background-image:
+    linear-gradient(var(--p-term-edge), var(--p-term-edge)),
+    linear-gradient(var(--p-term-edge), var(--p-term-edge)),
+    linear-gradient(var(--p-term-edge), var(--p-term-edge)),
+    linear-gradient(var(--p-term-edge), var(--p-term-edge)) !important;
+  background-size: 100% 6px, 10px 100%, 16px 100%, 100% 10px !important;
+  background-position: top left, top left, top right, bottom left !important;
+  background-repeat: no-repeat !important;
+}
+
+html[data-prism]:not([data-prism-ambient='off'])[data-theme-background] [data-terminal-tab-id] {
+  background-color: transparent !important;
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--p-content) 26%, transparent),
+    color-mix(in srgb, var(--p-content) 16%, transparent)
+  ) !important;
+}
+
+/* First-launch pre-reload fallback only when xterm canvas is still opaque rgb(...) */
+html.dark[data-prism]:not([data-prism-ambient='off']):not([data-theme-background])
+  [data-terminal-tab-id] .xterm[style*='rgb(']:not([style*='rgba(']) .xterm-screen canvas {
+  mix-blend-mode: lighten;
+}
+html.light[data-prism]:not([data-prism-ambient='off']):not([data-theme-background])
+  [data-terminal-tab-id] .xterm[style*='rgb(']:not([style*='rgba(']) .xterm-screen canvas {
+  mix-blend-mode: darken;
+}
+
+/* Keep the anchor container itself transparent so [data-retained-pane-host] owns the single
+ * smoked-crystal veil and never double-darkens Chat or Editor tabs behind it. */
+html[data-prism] [data-tab-group-body-id],
+html[data-prism] [data-tab-group-body-id]:not([data-translucent-tab-body]) {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* ------------------------------------------------------------------------------------------- */
+/* 4. Floating Crystal Pill Tabs & Refined Sidebar Controls                                    */
+/* ------------------------------------------------------------------------------------------- */
+
+html[data-prism] [data-tab-strip-scroller] {
+  border-color: transparent !important;
+  gap: 4px;
+  padding: 2px 6px 0 6px !important;
+}
+
+html[data-prism] [data-tab-strip-slot] {
+  border-color: transparent !important;
+}
+
+html[data-prism] [data-testid='sortable-tab'] {
+  border-radius: 9px !important;
+  border: 1px solid transparent !important;
+  height: calc(100% - 3px) !important;
+  margin-top: 1px;
+  background: transparent !important;
+  transition: background-color 0.2s var(--p-ease-out), border-color 0.2s ease, box-shadow 0.25s ease, color 0.18s ease;
+}
+
+html[data-prism] [data-testid='sortable-tab']:hover:not([data-active='true']) {
+  background: color-mix(in srgb, var(--p-fg) 4%, transparent) !important;
+  border-color: var(--p-edge) !important;
+}
+
+html[data-prism] [data-testid='sortable-tab'][data-active='true'] {
+  background:
+    linear-gradient(180deg, rgb(var(--p-glow-rgb) / 0.1), color-mix(in srgb, var(--p-fg) 3.5%, transparent) 85%) !important;
+  border-color: var(--p-edge-2) !important;
+  box-shadow:
+    inset 0 1px 0 var(--p-spec),
+    0 4px 14px -6px rgb(0 0 0 / 0.55),
+    inset 0 -8px 12px -10px rgb(var(--p-glow-rgb) / 0.5) !important;
+}
+
+html[data-prism][data-prism-motion='off'] [data-testid='sortable-tab'][data-active='true'] {
+  box-shadow:
+    inset 0 -2px 0 var(--p-glow),
+    inset 0 1px 0 var(--p-spec),
+    0 4px 14px -6px rgb(0 0 0 / 0.55) !important;
+}
+
+html[data-prism] [data-testid='sortable-tab'][data-agent-activity-status='working'] svg {
+  filter: drop-shadow(0 0 4px rgb(var(--p-glow-rgb) / 0.85));
+}
+
+/* Workspace rows in left sidebar: sculpted smoked-glass active card with glowing beacon */
+html[data-prism] [role='option'][data-worktree-id] {
+  border-radius: 10px !important;
+  margin-right: 4px;
+  transition: background-color 0.2s var(--p-ease-out), box-shadow 0.28s var(--p-ease-out);
+}
+
+html[data-prism] [role='option'][data-worktree-id][aria-current='page'] {
+  background:
+    linear-gradient(105deg, rgb(var(--p-glow-rgb) / 0.13), color-mix(in srgb, var(--p-fg) 4.5%, transparent) 62%),
+    var(--p-sheen) !important;
+  box-shadow:
+    inset 2.5px 0 0 var(--p-glow),
+    inset 0 1px 0 var(--p-spec),
+    inset 0 0 0 1px rgb(var(--p-glow-rgb) / 0.18),
+    0 6px 18px -10px rgb(0 0 0 / 0.55),
+    -4px 0 16px -6px rgb(var(--p-glow-rgb) / 0.7) !important;
+}
+
+/* Search pills, segmented controls (名称 / 内容, 工作区 / 项目 / 全部), filter inputs */
+html[data-prism] [data-contextual-tour-target='sidebar-navigation'] > button:first-child {
+  background: color-mix(in srgb, var(--p-fg) 3.5%, transparent) !important;
+  border-radius: 10px !important;
+  box-shadow: inset 0 0 0 1px var(--p-edge), inset 0 1px 0 var(--p-spec) !important;
+}
+
+html[data-prism] [data-orca-explorer-shell] .bg-muted,
+html[data-prism] [data-right-sidebar-panel] .bg-muted,
+html[data-prism] [data-slot='toggle-group'][data-variant='segmented'] {
+  background: color-mix(in srgb, var(--p-fg) 3.5%, transparent) !important;
+  border-radius: 10px !important;
+  box-shadow: inset 0 0 0 1px var(--p-edge) !important;
+}
+
+html[data-prism] [data-slot='toggle-group-item'][data-state='on'],
+html[data-prism] [data-orca-explorer-shell] [data-slot='toggle-group-item'][data-state='on'] {
+  background-color: color-mix(in srgb, var(--p-fg) 8%, transparent) !important;
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.05), transparent) !important;
+  border-radius: 8px !important;
+  box-shadow: inset 0 1px 0 var(--p-spec), 0 2px 6px rgb(0 0 0 / 0.35), 0 0 0 1px var(--p-edge-2) !important;
+}
+
+html[data-prism] [data-orca-explorer-shell] [data-ignore-file-explorer-keys='true']:has(input) {
+  background: color-mix(in srgb, var(--p-fg) 3.2%, transparent) !important;
+  border-radius: 10px !important;
+  box-shadow: inset 0 0 0 1px var(--p-edge), inset 0 1px 0 var(--p-spec) !important;
+}
+
+/* Floating overlays ONLY get backdrop-filter blur (keeps permanent panels at locked 120fps) */
+html[data-prism] :is(
+  [data-slot='dropdown-menu-content'],
+  [data-slot='dropdown-menu-sub-content'],
+  [data-slot='context-menu-content'],
+  [data-slot='context-menu-sub-content'],
+  [data-slot='popover-content'],
+  [data-slot='select-content'],
+  [data-slot='hover-card-content'],
+  [data-slot='menubar-content'],
+  [data-slot='command'],
+  [role='menu'],
+  [role='listbox'][data-state='open']
+) {
+  background-color: var(--p-glass) !important;
+  background-image: var(--p-sheen) !important;
+  border: 1px solid var(--p-edge-2) !important;
+  box-shadow: var(--p-shadow), inset 0 1px 0 var(--p-spec) !important;
+  backdrop-filter: blur(var(--p-blur)) saturate(145%) !important;
+}
+
+html[data-prism] [data-slot='tooltip-content'] {
+  background-color: var(--p-glass-strong) !important;
+  color: var(--p-fg) !important;
+  border: 1px solid var(--p-edge-2);
+  box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.5), inset 0 1px 0 var(--p-spec) !important;
+  backdrop-filter: blur(12px) saturate(140%);
+}
+
+html[data-prism] [data-slot='tooltip-content'] svg[class*='fill-'] {
+  fill: var(--p-glass-strong) !important;
+}
+
+html[data-prism] [data-slot='dialog-content'],
+html[data-prism] [data-slot='alert-dialog-content'],
+html[data-prism] [data-slot='sheet-content'] {
+  background-color: var(--p-glass-strong) !important;
+  background-image: var(--p-sheen) !important;
+  border: 1px solid var(--p-edge-2) !important;
+  box-shadow: 0 32px 80px -16px rgb(0 0 0 / 0.65), 0 0 0 1px rgb(0 0 0 / 0.2), inset 0 1px 0 var(--p-spec) !important;
+  backdrop-filter: blur(20px) saturate(145%) !important;
+}
+
+html[data-prism] [data-slot='dialog-overlay'],
+html[data-prism] [data-slot='alert-dialog-overlay'],
+html[data-prism] [data-slot='sheet-overlay'] {
+  background: rgb(4 5 9 / 0.48) !important;
+  backdrop-filter: blur(6px);
+}
+
+html[data-prism] [data-sonner-toaster] [data-sonner-toast] {
+  backdrop-filter: blur(var(--p-blur)) saturate(145%);
+  background-image: var(--p-sheen) !important;
+}
+
+html[data-prism] :is([data-slot$='menu-item'], [data-slot$='menu-sub-trigger'], [data-slot='select-item'], [data-slot='command-item'])[data-highlighted],
+html[data-prism] [data-slot='command-item'][data-selected='true'] {
+  background: linear-gradient(90deg, rgb(var(--p-glow-rgb) / 0.16), rgb(var(--p-glow-rgb) / 0.05)) !important;
+  color: var(--p-fg) !important;
+  box-shadow: inset 0 0 0 1px rgb(var(--p-glow-rgb) / 0.18);
+}
+
+html[data-prism] [data-slot='card'] {
+  background-image: var(--p-sheen) !important;
+  border-color: var(--p-edge-2) !important;
+  box-shadow: var(--p-shadow), inset 0 1px 0 var(--p-spec) !important;
+}
+
+/* Inputs & buttons */
+html[data-prism] :is(input, textarea)[data-slot='input'],
+html[data-prism] [data-slot='input'] {
+  background-color: color-mix(in srgb, var(--p-fg) 3%, transparent) !important;
+  border-color: var(--p-edge-2) !important;
+}
+
+html[data-prism] :is(input, textarea, [data-slot='input']):focus-visible {
+  border-color: rgb(var(--p-glow-rgb) / 0.55) !important;
+  box-shadow: 0 0 0 3px rgb(var(--p-glow-rgb) / 0.16), 0 0 18px -4px rgb(var(--p-glow-rgb) / 0.45) !important;
+}
+
+html[data-prism] [data-slot='button'][data-variant='default'] {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--p-primary) 88%, white), var(--p-primary)) !important;
+  color: var(--p-on-primary) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.32), 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 18px -6px color-mix(in srgb, var(--p-primary) 70%, transparent) !important;
+  border: 0 !important;
+}
+
+html[data-prism] [data-slot='button'][data-variant='outline'],
+html[data-prism] [data-slot='button'][data-variant='secondary'] {
+  background-image: var(--p-sheen) !important;
+  box-shadow: inset 0 1px 0 var(--p-spec), 0 0 0 1px var(--p-edge-2) !important;
+  border-color: transparent !important;
+}
+
+html[data-prism] [data-slot='switch'][data-state='checked'] {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--p-glow) 80%, white), var(--p-primary)) !important;
+  box-shadow: 0 0 12px -2px rgb(var(--p-glow-rgb) / 0.65);
+}
+
+/* Chat composer: smoked obsidian slab with spectral top rim */
+html[data-prism] .native-chat-composer-card {
+  border-radius: 16px !important;
+  border-color: var(--p-edge-2) !important;
+  background:
+    linear-gradient(90deg, transparent 4%, var(--p-spectrum), transparent 96%) top center / 92% 1px no-repeat,
+    var(--p-sheen),
+    color-mix(in srgb, var(--p-card) 86%, transparent) !important;
+  box-shadow:
+    inset 0 1px 0 var(--p-spec),
+    0 18px 50px -18px rgb(0 0 0 / 0.65),
+    0 0 0 1px rgb(0 0 0 / 0.12),
+    0 -14px 36px -22px rgb(var(--p-glow-rgb) / 0.48) !important;
+  backdrop-filter: blur(18px) saturate(145%);
+  transition: box-shadow 0.32s var(--p-ease-out), border-color 0.24s ease;
+}
+
+html[data-prism] .native-chat-composer-card:focus-within {
+  border-color: rgb(var(--p-glow-rgb) / 0.38) !important;
+  box-shadow:
+    inset 0 1px 0 var(--p-spec),
+    0 22px 58px -18px rgb(0 0 0 / 0.7),
+    0 0 0 3px rgb(var(--p-glow-rgb) / 0.08),
+    0 -18px 46px -20px rgb(var(--p-glow-rgb) / 0.76) !important;
+}
+
+html[data-prism]:not([data-prism-motion='off']) [data-native-chat-working='true'] .native-chat-composer-card {
+  background:
+    linear-gradient(90deg, transparent, rgb(255 255 255 / 0.95) 48%, transparent 52%, transparent) -60% 0 / 50% 1px no-repeat,
+    linear-gradient(90deg, transparent 4%, var(--p-spectrum), transparent 96%) top center / 92% 1px no-repeat,
+    var(--p-sheen),
+    color-mix(in srgb, var(--p-card) 86%, transparent) !important;
+  animation: p-rim-run 2.2s var(--p-ease-out) infinite;
+}
+
+@keyframes p-rim-run {
+  0% { background-position: -60% 0, top center, 0 0, 0 0; }
+  100% { background-position: 160% 0, top center, 0 0, 0 0; }
+}
+
+/* Send button */
+html[data-prism] .native-chat-composer-card button[aria-label='Send'],
+html[data-prism] .native-chat-composer-card button[aria-label='发送'] {
+  background: radial-gradient(circle at 50% 30%, white, var(--p-send) 70%) !important;
+  color: var(--p-send-fg) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.25), 0 4px 14px -2px rgb(0 0 0 / 0.5), 0 0 22px -4px rgb(var(--p-glow-rgb) / 0.6) !important;
+  transition: transform 0.18s var(--p-ease-spring), box-shadow 0.25s ease;
+}
+
+html[data-prism] .native-chat-composer-card button[aria-label='Send']:disabled,
+html[data-prism] .native-chat-composer-card button[aria-label='发送']:disabled {
+  opacity: 0.6 !important;
+}
+
+html[data-prism] .native-chat-composer-card button[aria-label='Send']:hover:not(:disabled),
+html[data-prism] .native-chat-composer-card button[aria-label='发送']:hover:not(:disabled) {
+  transform: scale(1.07);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.35), 0 6px 18px -2px rgb(0 0 0 / 0.5), 0 0 28px -2px rgb(var(--p-glow-rgb) / 0.85) !important;
+}
+
+html.light[data-prism] .native-chat-composer-card button[aria-label='Send'],
+html.light[data-prism] .native-chat-composer-card button[aria-label='发送'] {
+  background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--p-send) 72%, white), var(--p-send) 70%) !important;
+}
+
+/* Code blocks */
+html[data-prism] .native-chat-appearance pre {
+  background:
+    linear-gradient(90deg, transparent, rgb(var(--p-glow-rgb) / 0.45), transparent) top / 100% 1px no-repeat,
+    var(--p-sheen),
+    color-mix(in srgb, var(--p-card) 82%, transparent) !important;
+  border: 1px solid var(--p-edge-2) !important;
+  border-radius: 12px !important;
+  box-shadow: inset 0 1px 0 var(--p-spec), 0 10px 28px -14px rgb(0 0 0 / 0.55);
+}
+
+/* Split dividers & scrollbars */
+html[data-prism] [data-panel-resize-handle-id]:hover,
+html[data-prism] [role='separator']:hover {
+  box-shadow: 0 0 12px rgb(var(--p-glow-rgb) / 0.55);
+}
+
+html[data-prism] ::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+html[data-prism] ::-webkit-scrollbar-track {
+  background: transparent;
+}
+html[data-prism] ::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--p-fg) 14%, transparent);
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  border-radius: 99px;
+}
+html[data-prism] ::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--p-glow-rgb) / 0.55);
+  background-clip: padding-box;
+}
+
+html[data-prism] ::selection {
+  background: rgb(var(--p-glow-rgb) / 0.28);
+}
+
+html[data-prism] :focus-visible {
+  outline-color: rgb(var(--p-glow-rgb) / 0.7) !important;
+}
+
+html[data-prism][data-prism-caret='on'] [data-native-chat-prompt-editor='true'] {
+  caret-color: transparent !important;
+}
+
+/* ------------------------------------------------------------------------------------------- */
+/* 5. Motion, Optics & Overlays                                                                */
+/* ------------------------------------------------------------------------------------------- */
+
+html[data-prism]:not([data-prism-motion='off']) :is(
+  [data-slot='dropdown-menu-content'],
+  [data-slot='context-menu-content'],
+  [data-slot='popover-content'],
+  [data-slot='select-content'],
+  [data-slot='hover-card-content']
+)[data-state='open'] {
+  animation: p-lens-in 0.22s var(--p-ease-out) both !important;
+}
+
+html[data-prism]:not([data-prism-motion='off']) [data-slot='dialog-content'][data-state='open'] {
+  animation: p-lift-in 0.3s var(--p-ease-out) both !important;
+}
+
+@keyframes p-lens-in {
+  from { opacity: 0; transform: translate3d(0, -4px, 0) scale(0.96); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes p-lift-in {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.985); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+html[data-prism-motion='off'] #prism-ambient > i,
+html[data-prism-motion='off'] .prism-mascot,
+html[data-prism-motion='off'] #prism-tab-glide,
+html[data-prism-motion='off'] #prism-hover-glide {
+  animation: none !important;
+}
+
+html[data-prism-motion='off'] #prism-tab-glide,
+html[data-prism-motion='off'] #prism-hover-glide {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #prism-ambient > i {
+    animation: none !important;
+  }
+}
+
+#prism-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 44;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+html:not([data-prism]) #prism-overlay,
+html:not([data-prism]) #prism-rim-canvas {
+  display: none !important;
+}
+
+#prism-rim-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  width: 100vw;
+  height: 100vh;
+}
+
+html[data-prism-rim='off'] #prism-rim-canvas {
+  display: none !important;
+}
+
+#prism-tab-glide {
+  position: fixed;
+  left: 0;
+  top: 0;
+  height: 2px;
+  border-radius: 99px;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, width, opacity;
+  background: linear-gradient(90deg, rgb(var(--p-cobalt-rgb)), var(--p-glow) 35%, #ffffff 50%, var(--p-glow) 65%, rgb(var(--p-iris-rgb)));
+  box-shadow: 0 0 10px rgb(var(--p-glow-rgb) / 0.85), 0 0 3px rgb(255 255 255 / 0.65);
+  transition: opacity 0.2s ease;
+}
+
+#prism-hover-glide {
+  position: fixed;
+  left: 0;
+  top: 0;
+  border-radius: 9px;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, width, height, opacity;
+  background: linear-gradient(95deg, rgb(var(--p-glow-rgb) / 0.11), rgb(var(--p-iris-rgb) / 0.04) 65%, transparent);
+  box-shadow: inset 0 0 0 1px rgb(var(--p-glow-rgb) / 0.15), inset 0 1px 0 var(--p-spec);
+  transition: opacity 0.16s ease;
+}
+
+#prism-caret {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 2.5px;
+  height: 18px;
+  border-radius: 2px;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity, height;
+  background: linear-gradient(180deg, #ffffff, var(--p-glow) 55%, rgb(var(--p-cobalt-rgb)));
+  box-shadow:
+    0 0 10px rgb(var(--p-glow-rgb) / 0.95),
+    0 0 22px rgb(var(--p-glow-rgb) / 0.55),
+    0 0 3px rgb(255 255 255 / 0.85);
+  transition: opacity 0.18s ease;
+}
+
+#prism-caret[data-mode='terminal'] {
+  width: 3px;
+}
+
+#prism-caret[data-blink='true'] {
+  animation: p-caret-breathe 1.15s ease-in-out infinite;
+}
+
+#prism-caret-trail {
+  position: fixed;
+  left: 0;
+  top: 0;
+  height: 16px;
+  border-radius: 3px;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, width, opacity;
+}
+
+html[data-prism-caret='off'] #prism-caret,
+html[data-prism-caret='off'] #prism-caret-trail {
+  display: none !important;
+}
+
+@keyframes p-caret-breathe {
+  0%, 100% { opacity: 0.96; }
+  50% { opacity: 0.35; }
+}
+
+#prism-pulse {
+  position: fixed;
+  left: 0;
+  bottom: 24px;
+  height: 2px;
+  width: 220px;
+  border-radius: 99px;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+  background: linear-gradient(90deg, transparent, var(--p-glow) 40%, #ffffff 50%, rgb(var(--p-iris-rgb)) 60%, transparent);
+  box-shadow: 0 0 14px rgb(var(--p-glow-rgb) / 0.9);
+}
+
+.prism-ripple {
+  position: fixed;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.prism-ripple > span {
+  position: absolute;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  background: radial-gradient(circle, rgb(var(--p-glow-rgb) / 0.42), rgb(var(--p-glow-rgb) / 0.14) 45%, transparent 72%);
+  animation: p-ripple 0.56s var(--p-ease-out) forwards;
+}
+
+.prism-sonar {
+  position: fixed;
+  pointer-events: none;
+  border: 1.5px solid rgb(var(--p-glow-rgb) / 0.65);
+  box-shadow: 0 0 12px rgb(var(--p-glow-rgb) / 0.45);
+  animation: p-sonar 0.55s var(--p-ease-out) forwards;
+}
+
+@keyframes p-ripple {
+  to { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+}
+
+@keyframes p-sonar {
+  from { opacity: 0.9; transform: scale(0.99); }
+  to { opacity: 0; transform: scale(1.035); }
+}
+
+/* Flowing spectral rim along the top of the floating crystal viewport while streaming */
+.prism-rim {
+  position: fixed;
+  height: 2px;
+  border-radius: 99px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 5%, var(--p-spectrum), transparent 95%);
+  background-size: 200% 100%;
+  opacity: 0;
+  transition: opacity 0.32s ease;
+  box-shadow: 0 0 12px rgb(var(--p-glow-rgb) / 0.78);
+}
+
+.prism-rim[data-on='true'] {
+  opacity: 0.98;
+  animation: p-rim-flow 1.8s linear infinite;
+}
+
+@keyframes p-rim-flow {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+/* Live streaming pill perched beside mascots when terminal output streams */
+#prism-stream-badge {
+  position: fixed;
+  left: 0;
+  top: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+  padding: 0 9px;
+  border-radius: 99px;
+  font: 600 10.5px/1 var(--app-font-family, system-ui), sans-serif;
+  letter-spacing: 0.03em;
+  color: var(--p-fg);
+  background: var(--p-glass-strong);
+  border: 1px solid rgb(var(--p-glow-rgb) / 0.34);
+  box-shadow: 0 4px 16px -4px rgb(0 0 0 / 0.6), 0 0 14px -4px rgb(var(--p-glow-rgb) / 0.65), inset 0 1px 0 var(--p-spec);
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+  transition: opacity 0.26s var(--p-ease-out);
+}
+
+#prism-stream-badge[data-on='true'] {
+  opacity: 1;
+}
+
+#prism-stream-badge i {
+  width: 7px;
+  height: 7px;
+  border-radius: 1.5px;
+  background: conic-gradient(#3186ff, #5cc6fc, #9b72cb, #ea4335, #fbbc04, #3186ff);
+  box-shadow: 0 0 8px rgb(var(--p-glow-rgb) / 0.9);
+  animation: p-spin 1.8s linear infinite;
+}
+
+@keyframes p-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Pixel companions */
+.prism-mascots {
+  position: fixed;
+  left: 0;
+  top: 0;
+  display: flex;
+  gap: 6px;
+  align-items: flex-end;
+  pointer-events: auto;
+  cursor: pointer;
+  will-change: transform, opacity;
+  transition: transform 0.42s var(--p-ease-spring), opacity 0.28s ease;
+}
+
+html[data-prism-mascots='off'] .prism-mascots {
+  display: none !important;
+}
+
+.prism-mascot {
+  image-rendering: pixelated;
+  filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.35)) drop-shadow(0 0 10px rgb(var(--p-glow-rgb) / 0.25));
+  animation: p-bob 2.6s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+
+.prism-mascot:nth-child(2) {
+  animation-delay: -1.3s;
+}
+
+.prism-mascots[data-working='true'] .prism-mascot {
+  animation: p-hop 0.56s var(--p-ease-spring) infinite;
+}
+
+.prism-mascots[data-working='true'] .prism-mascot:nth-child(2) {
+  animation-delay: -0.28s;
+}
+
+.prism-mascots[data-typing='true']:not([data-working='true']) .prism-mascot {
+  animation: p-nudge 0.32s var(--p-ease-spring);
+}
+
+@keyframes p-bob {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  50% { transform: translateY(-2.5px) scale(1.02, 0.98); }
+}
+
+@keyframes p-hop {
+  0%, 100% { transform: translateY(0) scale(1.06, 0.92); }
+  40% { transform: translateY(-9px) scale(0.94, 1.08); }
+  70% { transform: translateY(-3px) scale(1, 1); }
+}
+
+@keyframes p-nudge {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  45% { transform: translateY(-5px) rotate(-4deg); }
+}
+
+.prism-spark {
+  position: fixed;
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 1px;
+  pointer-events: none;
+  animation: p-spark 0.85s var(--p-ease-out) forwards;
+}
+
+@keyframes p-spark {
+  from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  to { opacity: 0; transform: translate3d(var(--dx), var(--dy), 0) scale(0.35); }
+}
+
+/* Status bar chip & Prism control panel */
+#prism-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--p-fg-2);
+  background: color-mix(in srgb, var(--p-fg) 5%, transparent);
+  box-shadow: inset 0 0 0 1px var(--p-edge-2), inset 0 1px 0 var(--p-spec);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 0.18s ease, box-shadow 0.22s ease;
+}
+
+#prism-chip:hover {
+  color: var(--p-fg);
+  box-shadow: inset 0 0 0 1px rgb(var(--p-glow-rgb) / 0.5), 0 0 14px -3px rgb(var(--p-glow-rgb) / 0.85);
+}
+
+#prism-chip i {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  background: conic-gradient(#3186ff, #9b72cb, #ea4335, #fbbc04, #34a853, #3186ff);
+  box-shadow: 0 0 6px rgb(var(--p-glow-rgb) / 0.8);
+}
+
+#prism-panel {
+  position: fixed;
+  left: 10px;
+  bottom: 34px;
+  z-index: 60;
+  width: 306px;
+  padding: 14px;
+  border-radius: 16px;
+  color: var(--p-fg);
+  font: 12px/1.45 var(--app-font-family, system-ui), sans-serif;
+  background:
+    linear-gradient(90deg, transparent 6%, var(--p-spectrum), transparent 94%) top center / 88% 1px no-repeat,
+    var(--p-sheen),
+    var(--p-glass-strong);
+  border: 1px solid var(--p-edge-2);
+  box-shadow: 0 30px 70px -20px rgb(0 0 0 / 0.72), inset 0 1px 0 var(--p-spec);
+  backdrop-filter: blur(22px) saturate(155%);
+  animation: p-lens-in 0.22s var(--p-ease-out) both;
+}
+
+#prism-panel[hidden] {
+  display: none;
+}
+
+#prism-panel h3 {
+  margin: 0 0 2px;
+  font-size: 13px;
+  font-weight: 650;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#prism-panel .p-sub {
+  color: var(--p-muted);
+  font-size: 11px;
+  margin-bottom: 11px;
+}
+
+#prism-panel .p-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 8px 0;
+}
+
+#prism-panel .p-label {
+  color: var(--p-fg-2);
+}
+
+#prism-panel .p-palettes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 7px 0 11px;
+}
+
+#prism-panel .p-swatch {
+  position: relative;
+  padding: 8px 10px 8px;
+  border-radius: 11px;
+  text-align: left;
+  color: var(--p-fg);
+  background: color-mix(in srgb, var(--p-fg) 4%, transparent);
+  box-shadow: inset 0 0 0 1px var(--p-edge-2), inset 0 1px 0 var(--p-spec);
+  cursor: pointer;
+  font: inherit;
+  border: 0;
+  transition: box-shadow 0.22s ease, background-color 0.2s ease;
+}
+
+#prism-panel .p-swatch[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px rgb(var(--p-glow-rgb) / 0.78), 0 0 16px -4px rgb(var(--p-glow-rgb) / 0.78), inset 0 1px 0 var(--p-spec);
+}
+
+#prism-panel .p-swatch b {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+#prism-panel .p-swatch small {
+  color: var(--p-muted);
+  font-size: 10.5px;
+}
+
+#prism-panel .p-dots {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+#prism-panel .p-dots span {
+  width: 13px;
+  height: 13px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+}
+
+#prism-panel .p-toggle {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border-radius: 99px;
+  border: 0;
+  cursor: pointer;
+  background: color-mix(in srgb, var(--p-fg) 14%, transparent);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.35);
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+#prism-panel .p-toggle::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
+  transition: transform 0.26s var(--p-ease-spring);
+}
+
+#prism-panel .p-toggle[aria-checked='true'] {
+  background: linear-gradient(90deg, var(--p-primary), var(--p-glow));
+  box-shadow: 0 0 12px -2px rgb(var(--p-glow-rgb) / 0.8);
+}
+
+#prism-panel .p-toggle[aria-checked='true']::after {
+  transform: translateX(14px);
+}
+
+#prism-panel input[type='range'] {
+  width: 132px;
+  accent-color: var(--p-glow);
+}
+
+#prism-panel .p-foot {
+  margin-top: 11px;
+  padding-top: 9px;
+  border-top: 1px solid var(--p-edge);
+  color: var(--p-muted);
+  font-size: 10.5px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+#prism-panel .p-link {
+  color: var(--p-link);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  font: inherit;
+  padding: 0;
+}

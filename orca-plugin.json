@@ -1,0 +1,45 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
+  "manifestVersion": 2,
+  "execution": "data",
+  "id": "prism-optics",
+  "name": "Prism Optics",
+  "version": "0.3.0",
+  "description": "Four optical palettes for Orca (app, terminal and code colors) with a spectral aurora wallpaper, still or live, and Google Sans Code. Unofficial port of Obsidian Prism by RMvdesi.",
+  "license": "GPL-3.0-only",
+  "icon": "images/icon.png",
+  "engines": {
+    "orca": ">=1.4.254"
+  },
+  "contributes": {
+    "themes": [
+      { "id": "obsidian-dark", "title": "Prism · Obsidian Dark", "path": "themes/obsidian-dark.json" },
+      { "id": "obsidian-dark-live", "title": "Prism · Obsidian Dark (Live)", "path": "themes/obsidian-dark-live.json" },
+      { "id": "warm-charcoal", "title": "Prism · Warm Charcoal", "path": "themes/warm-charcoal.json" },
+      { "id": "warm-charcoal-live", "title": "Prism · Warm Charcoal (Live)", "path": "themes/warm-charcoal-live.json" },
+      { "id": "daylight-crystal", "title": "Prism · Daylight Crystal", "path": "themes/daylight-crystal.json" },
+      { "id": "daylight-crystal-live", "title": "Prism · Daylight Crystal (Live)", "path": "themes/daylight-crystal-live.json" },
+      { "id": "warm-alabaster", "title": "Prism · Warm Alabaster", "path": "themes/warm-alabaster.json" },
+      { "id": "warm-alabaster-live", "title": "Prism · Warm Alabaster (Live)", "path": "themes/warm-alabaster-live.json" }
+    ],
+    "terminalThemes": [
+      { "id": "obsidian-dark", "title": "Prism · Obsidian Dark", "path": "terminal-themes/obsidian-dark.json" },
+      { "id": "warm-charcoal", "title": "Prism · Warm Charcoal", "path": "terminal-themes/warm-charcoal.json" },
+      { "id": "daylight-crystal", "title": "Prism · Daylight Crystal", "path": "terminal-themes/daylight-crystal.json" },
+      { "id": "warm-alabaster", "title": "Prism · Warm Alabaster", "path": "terminal-themes/warm-alabaster.json" }
+    ],
+    "fonts": [
+      {
+        "family": "Google Sans Code",
+        "faces": [
+          { "path": "fonts/GoogleSansCode-Variable.woff2", "weight": "300 800", "style": "normal" },
+          { "path": "fonts/GoogleSansCode-Italic-Variable.woff2", "weight": "300 800", "style": "italic" }
+        ]
+      }
+    ]
+  },
+  "cover": {
+    "path": "images/cover.png",
+    "alt": "Four terminal windows in the Prism palettes, Obsidian Dark, Warm Charcoal, Daylight Crystal and Warm Alabaster, over a dark wallpaper with a spectral aurora"
+  }
+}

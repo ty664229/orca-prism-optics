@@ -1,0 +1,10 @@
+{
+  "name": "prism-orca",
+  "version": "2.2.0",
+  "private": true,
+  "description": "Obsidian Prism's optical UI for Orca, injected over a local DevTools port. Unofficial port of Obsidian Prism by RMvdesi.",
+  "type": "module",
+  "license": "GPL-3.0-only",
+  "bin": { "prism-orca": "prism-orca.mjs" },
+  "engines": { "node": ">=22" }
+}
